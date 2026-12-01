@@ -10,8 +10,9 @@
 #
 # Three apollo processes (decisions 0025, 0028): `worker` migrates the database and runs
 # batch work; `intake` runs live polls and streams; `web` serves the GUI and its JSON API
-# (writes off unless config/web/web.env allows origins, decision 0041). The browser reaches `web` only through umbrelOS's app proxy (its login in
-# front, port 8472 of umbrel-app.yml); nothing is published.
+# (writes off unless config/web/web.env allows origins, decision 0041). The browser reaches
+# `web` only through umbrelOS's app proxy (its login in front, port 8472 of umbrel-app.yml);
+# nothing is published.
 # Start order: postgres -> backup-script -> pre-upgrade (a labelled backup when the image
 # version changed) -> worker (migrates) -> intake, web and backup.
 #
