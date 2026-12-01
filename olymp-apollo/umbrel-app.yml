@@ -5,12 +5,13 @@ id: olymp-apollo
 category: finance
 name: apollo
 # Placeholder in apollo's repository; the Release workflow sets the released version.
-version: "0.1.0"
+version: "0.2.0"
 tagline: Self-hosted data foundation for fact-based trading
 description: >-
-  apollo collects data about markets, companies and the world, maps it stably to the
-  securities it concerns and keeps an honest history of what was known when. Broker
-  access is read-only.
+  apollo collects data for fact-based trading: filings, press releases and news, macro
+  series, earnings calendars and company facts. It stores every item raw and unchanged
+  and keeps an honest history of what was known when. Layer 1 is collection only: no
+  interpretation, no LLM and no broker access.
 
 
   The web interface shows data health: sources, open findings, the job backlog,
