@@ -8,7 +8,7 @@ private repositories, and secrets never live here.
 | App | What it does |
 |---|---|
 | [athena](olymp-athena/umbrel-app.yml) (`olymp-athena`) | Study tracker: makes course material from ILIAS searchable for Claude (MCP connector), Telegram bot for deadlines, status page |
-| [apollo](olymp-apollo/umbrel-app.yml) (`olymp-apollo`) | Data foundation for fact-based trading: collects market and company data with an honest history; broker access read-only; no web interface yet |
+| [apollo](olymp-apollo/umbrel-app.yml) (`olymp-apollo`) | Data collector for fact-based trading: fetches sources on their schedules, stores every item raw and unchanged and parses it deterministically (collection only, no LLM, no broker access); read-only status pages |
 
 ## Add the store to umbrelOS
 
@@ -24,9 +24,11 @@ The images are built from private repositories (`ghcr.io/rayzerlukas/athena`,
 Each compose file pins its images as `tag@sha256:<digest>`. A release of an app opens a pull
 request here with the new version and digest.
 
-> **Open:** how umbrelOS pulls a private GHCR image. Either the package is made public, or
-> the Umbrel logs in to GHCR once (`docker login ghcr.io`) and umbrelOS uses that login.
-> This needs a test on the device.
+The packages stay private. Log the Umbrel in to GHCR once with a read-only token (classic
+token, scope `read:packages`; `docker login ghcr.io` on the device) before the first install
+of an app; umbrelOS then uses that login. Steps and rotation: apollo's `docs/umbrel-install.md`.
+Whether umbrelOS itself uses the host login for a private image is **checked on the first
+install** (see apollo's runbook).
 
 ## athena: first start
 
@@ -58,6 +60,14 @@ SSH or the Files app.
 edit it here, the next release overwrites it. Until the first release it points at a
 placeholder image and cannot be installed.
 
+apollo collects data for fact-based trading: it fetches sources on their schedules (filings,
+press releases and news, macro series, earnings calendars, company facts and others), stores
+every item raw and unchanged (checksums, lossless compression, deduplication) and parses it
+deterministically into records. That is layer 1, collection only: no interpretation,
+ranking or trading, no LLM, and no broker access. The web interface (behind the Umbrel
+login) is read-only unless the write switch is enabled and shows the health of the data.
+Postgres, the worker, the intake, the web process and a daily backup run as one app.
+
 apollo stores everything under `~/umbrel/app-data/olymp-apollo/data/`:
 
 | Folder | Content |
@@ -65,17 +75,27 @@ apollo stores everything under `~/umbrel/app-data/olymp-apollo/data/`:
 | `postgres/` | database (not in umbrelOS backups; the dumps in `backups/` are) |
 | `backups/` | daily `pg_dump` backups, rotated (7 daily, 5 weekly, always the newest 3), and a labelled backup before each upgrade; without it and without a dump younger than 24 hours the upgrade stops before migrating |
 | `config/` | `apollo.env` (settings and secrets), optional until the first source needs a key |
-| `blobs/` | fetched bodies (not in the database backups) |
+| `blobs/` | fetched bodies (not in the database backups; copy them off the device regularly) |
 
 1. Install the app; it starts without settings (no sources enabled yet). Check with
    `sudo docker ps --filter name=olymp-apollo`: `postgres`, `worker` and `intake` healthy.
-2. When the first source is decided, create `config/apollo.env` (readable only by you,
-   `chmod 600`) with its settings and key. All settings: apollo's configuration docs
+2. Create `config/apollo.env` (readable only by you, `chmod 600`) with the settings and keys
+   of the sources you use. All settings: apollo's configuration docs
    (`docs/configuration.md` in the apollo repository).
 3. Restart the app in umbrelOS.
 
-There is no web interface yet; a status page follows. Install, update, restore and the
-restore drill: apollo's `docs/deployment.md`.
+**Upgrade notes for 0.2**
+
+- apollo 0.2 is collection only. The interpretation, planning and LLM parts of earlier
+  development versions were removed; their settings (`APOLLO_FOCUS`,
+  `APOLLO_DB_READER_PASSWORD`, `APOLLO_LLM_*`) are read by nothing and only warned about.
+- Until the first real install, changes to the data model are folded into one baseline
+  migration. **An install from before 0.2 cannot be upgraded: uninstall it, delete its data
+  folder and install 0.2 afresh.** From the first real install on, every schema change is a
+  migration, and a backup is taken before each update.
+
+Install, update, restore and the restore drill: apollo's `docs/deployment.md` and
+`docs/umbrel-install.md` (private repository).
 
 ## athena: connector for Claude (open)
 
