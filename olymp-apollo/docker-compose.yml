@@ -6,10 +6,11 @@
 # Data (bind mounts under ${APP_DATA_DIR}/data, on the Umbrel's internal disk):
 #   postgres/  database      backups/  pg_dump files      config/  apollo.env (secrets)
 #   blobs/     fetched bodies (the blob store, APOLLO_BLOB_DIR)
+#   config/web/  web.env: the GUI's write switch only (APOLLO_WEB_WRITES), for `web`
 #
 # Three apollo processes (decisions 0025, 0028): `worker` migrates the database and runs
-# batch work; `intake` runs live polls and streams; `web` serves the GUI and its read-only
-# JSON API. The browser reaches `web` only through umbrelOS's app proxy (its login in
+# batch work; `intake` runs live polls and streams; `web` serves the GUI and its JSON API
+# (writes off unless config/web/web.env allows origins, decision 0041). The browser reaches `web` only through umbrelOS's app proxy (its login in
 # front, port 8472 of umbrel-app.yml); nothing is published.
 # Start order: postgres -> backup-script -> pre-upgrade (a labelled backup when the image
 # version changed) -> worker (migrates) -> intake, web and backup.
@@ -18,7 +19,7 @@
 # long-running ones together at most 6.8 GB (docs/deployment.md#memory).
 
 x-apollo: &apollo
-  image: ghcr.io/rayzerlukas/apollo:0.1.0@sha256:5202e6a01e55e075b53611d52e8571f6514596eb3e021656e582f66a527eed3d
+  image: ghcr.io/rayzerlukas/apollo:0.2.0@sha256:c3066f556f3b4469007e1e1711de20d7f5aec5619482eb2d971cf609a3a9bba0
   user: "1000:1000"
   restart: on-failure
   environment:
@@ -36,6 +37,9 @@ x-backup-env: &backup-env
   PGPASSWORD: apollo
   PGDATABASE: apollo
   BACKUP_DIR: /backups
+  # the script reads one line of it, APOLLO_BACKUP_INCLUDE_COMPANYFACTS (never executes it): the
+  # SEC company facts' rows stay out of the dumps unless that says true (docs/operations.md)
+  APOLLO_ENV_FILE: /data/config/apollo.env
 
 services:
   app_proxy:  # umbrelOS adds the image; this names the service and port it forwards to
@@ -101,17 +105,22 @@ services:
       start_period: 2m
       start_interval: 5s
 
-  web:  # the GUI and its read-only JSON API (decision 0028); a failure never touches intake
+  web:  # the GUI and its JSON API (decision 0028); a failure never touches intake
     <<: *apollo
     command: ["web"]
-    environment:  # least privilege: the database only; no secrets file, no blob store
+    environment:  # least privilege: the database and the write switch; no secrets, no blobs
       APOLLO_DATABASE_URL: postgresql+asyncpg://apollo:apollo@postgres:5432/apollo
       APOLLO_LOG_JSON: "true"
       # Reached only through the app proxy, behind the Umbrel login; the Host it forwards
       # is the name the owner typed (umbrel.local, an IP, a tailnet name), so any host is
       # accepted here (docs/configuration.md, APOLLO_WEB_TRUSTED_HOSTS).
       APOLLO_WEB_TRUSTED_HOSTS: "*"
-    volumes: []
+      # The write switch (0041 GW6 A): APOLLO_WEB_WRITES in config/web/web.env, a small
+      # optional file without secrets; missing or empty, writes are off. apollo.env is
+      # never mounted here: only the folder config/web/ is.
+      APOLLO_ENV_FILE: /data/config/web.env
+    volumes:
+      - ${APP_DATA_DIR}/data/config/web:/data/config:ro
     stop_grace_period: 10s
     mem_limit: 320m
     depends_on:
@@ -130,7 +139,7 @@ services:
   # service copies it next to the backups, where the backup services run it with pg_dump,
   # and records the image's version for pre-upgrade. It always exits 0.
   backup-script:
-    image: ghcr.io/rayzerlukas/apollo:0.1.0@sha256:5202e6a01e55e075b53611d52e8571f6514596eb3e021656e582f66a527eed3d
+    image: ghcr.io/rayzerlukas/apollo:0.2.0@sha256:c3066f556f3b4469007e1e1711de20d7f5aec5619482eb2d971cf609a3a9bba0
     user: "1000:1000"
     restart: "no"
     entrypoint: ["sh", "-c"]
@@ -158,6 +167,7 @@ services:
     mem_limit: 512m
     volumes:
       - ${APP_DATA_DIR}/data/backups:/backups
+      - ${APP_DATA_DIR}/data/config:/data/config:ro
     depends_on:
       postgres:
         condition: service_healthy
@@ -174,6 +184,7 @@ services:
     mem_limit: 512m
     volumes:
       - ${APP_DATA_DIR}/data/backups:/backups
+      - ${APP_DATA_DIR}/data/config:/data/config:ro
     depends_on:
       backup-script:
         condition: service_completed_successfully
