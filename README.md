@@ -7,7 +7,7 @@ private repositories, and secrets never live here.
 
 | App | What it does |
 |---|---|
-| [athena](olymp-athena/umbrel-app.yml) (`olymp-athena`) | Study tracker: makes course material from ILIAS searchable for Claude (MCP connector), Telegram bot for deadlines, status page |
+| [athena](olymp-athena/umbrel-app.yml) (`olymp-athena`) | Study tracker: makes course material from ILIAS searchable for Claude (MCP connector), tracks exercise sheets and deadlines, status page |
 | [apollo](olymp-apollo/umbrel-app.yml) (`olymp-apollo`) | Data collector for fact-based trading: fetches sources on their schedules, stores every item raw and unchanged and parses it deterministically (collection only, no LLM, no broker access); read-only status pages |
 
 ## Add the store to umbrelOS
@@ -24,11 +24,14 @@ The images are built from private repositories (`ghcr.io/rayzerlukas/athena`,
 Each compose file pins its images as `tag@sha256:<digest>`. A release of an app opens a pull
 request here with the new version and digest.
 
-The packages stay private. Log the Umbrel in to GHCR once with a read-only token (classic
-token, scope `read:packages`; `docker login ghcr.io` on the device) before the first install
-of an app; umbrelOS then uses that login. Steps and rotation: apollo's `docs/umbrel-install.md`.
-Whether umbrelOS itself uses the host login for a private image is **checked on the first
-install** (see apollo's runbook).
+umbrelOS pulls an app's images without registry credentials, even when the device is
+logged in to GHCR (`docker login`). An image must therefore be public to be installed and
+updated from the umbrelOS UI:
+
+- **athena**: public package; install and update need no login.
+- **apollo**: private package. Before every install and update, pull the exact image over
+  SSH with a read-only token (classic token, scope `read:packages`); see apollo's
+  `docs/umbrel-install.md`. umbrelOS then finds it locally.
 
 ## athena: first start
 
@@ -40,19 +43,35 @@ athena stores everything under the app's data directory
 | `postgres/` | database |
 | `files/` | downloads from ILIAS |
 | `backups/` | daily `pg_dump` backups, rotated (7 daily, 5 weekly) |
-| `config/` | `athena.env` (secrets) and `semesters/*.yaml` |
+| `config/` | `athena.env` (secrets) |
 
-1. Install the app; it starts without secrets and reports what is missing.
+1. Install the app; it starts without secrets and reports what is missing (the `web`
+   service, which serves the status page, only starts once the connector token is set).
 2. Create `config/athena.env` (readable only by you, `chmod 600`) with the secrets: ILIAS
-   login, connector token, Telegram bot token. All settings: athena's configuration docs
+   login and the connector token (`ATHENA_MCP_TOKEN`, mandatory, see
+   [connector](#athena-connector-for-claude)). All settings: athena's configuration docs
    (`docs/athena/configuration.md` in the athena repository).
-3. Put your semester file into `config/semesters/` (format: athena's
-   `docs/athena/semester-files.md`).
-4. Restart the app in umbrelOS. The status page opens from the app icon, behind the
+3. Restart the app in umbrelOS. The status page opens from the app icon, behind the
    Umbrel login.
+4. Add your modules (courses) over SSH; the ref is the `ref_id` in the ILIAS course URL,
+   a module with several courses gets several refs:
 
-Until athena's web app can edit settings and semester files (planned), steps 2 and 3 need
-SSH or the Files app.
+   ```bash
+   sudo docker exec -it olymp-athena_worker_1 athena modules add os 123456 --name Betriebssysteme
+   sudo docker exec -it olymp-athena_worker_1 athena modules add ti 234567 234568 --name "Technische Informatik"
+   sudo docker exec -it olymp-athena_worker_1 athena modules list
+   ```
+
+   Keys: lowercase letters, digits, `-` and `_`. No restart needed: the next crawl
+   downloads the new modules (restart the app to crawl right away).
+
+New semester: `athena modules remove <key>` deletes the module's data and downloads, then
+add the new modules. It asks for confirmation with `-it`; without a terminal it counts as
+"no", so use `--yes` there. Do it while the worker is idle, or restart the app afterwards.
+Details: athena's `docs/athena/operations.md#modules`.
+
+Until athena's web app manages them (athena #42), settings need SSH or the Files app and
+modules need `docker exec` over SSH.
 
 ## apollo: first start
 
@@ -97,16 +116,28 @@ apollo stores everything under `~/umbrel/app-data/olymp-apollo/data/`:
 Install, update, restore and the restore drill: apollo's `docs/deployment.md` and
 `docs/umbrel-install.md` (private repository).
 
-## athena: connector for Claude (open)
+## athena: connector for Claude
 
-The MCP connector (service `mcp`, port 8080 inside the app) must be reachable from
-Anthropic's cloud. Not decided yet; both options need a test on the device:
+One service, `web` (port 8080 inside the app), serves the status page at `/` and the MCP
+connector at `/mcp`; it is the upstream of `app_proxy`:
 
-- **TODO, option 1:** through `app_proxy` with `PROXY_AUTH_WHITELIST: "/mcp*"` (the
-  connector's bearer token protects it; everything else stays behind the Umbrel login),
-  made public with Tailscale Funnel.
-- **TODO, option 2:** a raw port for the connector (`ports:` with an explicit host port),
-  made public with Tailscale Funnel.
+- `/` (status page, later the web app) stays behind the Umbrel login.
+- `/mcp*` is whitelisted in `app_proxy` (`PROXY_AUTH_WHITELIST: "/mcp*"`) and protected by
+  athena's bearer token. athena checks the token on every path starting with `/mcp`.
+- `ATHENA_MCP_TOKEN` in `config/athena.env` is **mandatory**: without it `web` does not
+  start (neither status page nor connector are available). Generate it with
+  `python3 -c "import secrets; print(secrets.token_urlsafe(32))"`.
+- Claude reaches the connector from Anthropic's cloud through Tailscale Funnel for the path
+  `/mcp` only, e.g. `tailscale funnel --bg --set-path /mcp http://127.0.0.1:8471/mcp`
+  (8471 is the app's `port` in `olymp-athena/umbrel-app.yml`).
+  Funnel is switched on per port, so never funnel the whole app port and add no other
+  paths to the funneled port. **TODO (athena #47):** check Funnel with the Umbrel's
+  Tailscale app on the device, and check from outside the tailnet that `https://<host>/mcp`
+  answers 401 without the token and `https://<host>/` does not show the status page.
+
+Add it in Claude under Settings → Connectors → Add custom connector with the URL
+`https://<host>/mcp` and the request header `Authorization: Bearer <ATHENA_MCP_TOKEN>`
+(athena's `docs/athena/connector.md`).
 
 ## Development
 
