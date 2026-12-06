@@ -105,9 +105,9 @@ athena keeps everything under `~/umbrel/app-data/olymp-athena/data/`:
 Changes made in the web app take effect without a restart. At every start, a one-shot
 `config-init` service makes `config/` owned by uid 1000, the user the app's containers run
 as. All settings are described in athena's
-[configuration docs](https://github.com/rayzerlukas/athena/blob/main/docs/athena/configuration.md);
+[reference](https://github.com/rayzerlukas/athena/blob/main/docs/reference.md#settings);
 backups and restoring them in its
-[operations docs](https://github.com/rayzerlukas/athena/blob/main/docs/athena/operations.md#backups-and-restore).
+[setup guide](https://github.com/rayzerlukas/athena/blob/main/docs/setup.md#backups-and-restore).
 
 ## Command line
 
@@ -123,4 +123,4 @@ sudo docker exec -it olymp-athena_worker_1 athena modules remove os
 `add` takes the key and one or more ILIAS refs (`--name` defaults to the key); `remove`
 asks for confirmation first (`--yes` skips it).
 
-See athena's [operations docs](https://github.com/rayzerlukas/athena/blob/main/docs/athena/operations.md#modules).
+See athena's [CLI reference](https://github.com/rayzerlukas/athena/blob/main/docs/reference.md#cli).
