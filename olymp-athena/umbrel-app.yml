@@ -12,8 +12,8 @@ description: >-
   and the connector token.
 
 
-  First start in the app itself: ILIAS login, modules and connector token (see the
-  store's README).
+  First start in the app itself: ILIAS login, modules and connector token. Setup
+  guide: olymp-athena/README.md in the store.
 developer: rayzerlukas
 website: https://github.com/rayzerlukas/olymp
 repo: https://github.com/rayzerlukas/olymp
