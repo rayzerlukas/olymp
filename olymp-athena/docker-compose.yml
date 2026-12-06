@@ -3,30 +3,35 @@
 #
 # Data (bind mounts under ${APP_DATA_DIR}/data):
 #   postgres/  database        files/  downloads from ILIAS
-#   backups/   pg_dump files    config/ athena.env (secrets)
+#   backups/   pg_dump files    config/ athena.env (secrets and live settings,
+#                                       written by the web app; uid 1000, mode 600)
 #
 # Image references (tag@digest) are updated by athena's Release workflow.
 
 x-athena: &athena
-  image: ghcr.io/rayzerlukas/athena:0.2.0@sha256:006f5ff82e241292f2f6f2c249e789dafbd01c9396f7adf46963218a1deae224
+  image: ghcr.io/rayzerlukas/athena:0.3.0@sha256:4d5481fd807c62e97dc23f6a693a07fbcd1b43c38eecdd2e1dda2a460acf0f64
   user: "1000:1000"
   restart: on-failure
   environment: &athena-env
-    ATHENA_ENV_FILE: /data/config/athena.env  # secrets; created by the owner, see README
+    ATHENA_ENV_FILE: /data/config/athena.env  # secrets; written by the web app, see README
     ATHENA_DATABASE_URL: postgresql+asyncpg://athena:athena@postgres:5432/athena
     ATHENA_DATA_DIR: /data/files
     ATHENA_LOG_JSON: "true"
   volumes:
     - ${APP_DATA_DIR}/data/files:/data/files
-    - ${APP_DATA_DIR}/data/config:/data/config:ro
+    # writable: the web app saves the ILIAS login, the connector token and the settings
+    # there (atomically: a temporary file next to athena.env, then a rename)
+    - ${APP_DATA_DIR}/data/config:/data/config
   depends_on:
     postgres:
       condition: service_healthy
+    config-init:
+      condition: service_completed_successfully
 
 services:
   app_proxy:
     environment:
-      # web: status page (later the web app) at /, behind the Umbrel login;
+      # web: the web app at /, behind the Umbrel login;
       # the MCP connector at /mcp, open here and protected by athena's bearer token.
       APP_HOST: olymp-athena_web_1
       APP_PORT: 8080
@@ -59,12 +64,14 @@ services:
       start_period: 5m
       start_interval: 5s
 
-  web:  # status page at /, MCP connector at /mcp (bearer token), /health
+  web:  # web app at /, MCP connector at /mcp (bearer token), /health
     <<: *athena
     command: ["python", "-m", "athena", "web"]
     environment:
       <<: *athena-env
-      ATHENA_WEB_HOST: 0.0.0.0  # requires ATHENA_MCP_TOKEN in athena.env
+      # starts without ATHENA_MCP_TOKEN: /mcp refuses every request until the web app
+      # (page Connector) has generated one
+      ATHENA_WEB_HOST: 0.0.0.0
       ATHENA_WEB_PORT: "8080"
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health')"]
@@ -73,13 +80,34 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      config-init:
+        condition: service_completed_successfully
       worker:
         condition: service_started
+
+  # data/config must be writable by uid 1000 (the user of worker and web) and athena.env
+  # readable only by it: the app store's copy of the folder, or one created by hand over
+  # SSH, may belong to root. Runs as root once per start, changes only data/config:
+  # `chown -h` never follows a symlink, and a symlinked athena.env is left alone (chmod
+  # would change its target).
+  config-init:
+    image: ghcr.io/rayzerlukas/athena:0.3.0@sha256:4d5481fd807c62e97dc23f6a693a07fbcd1b43c38eecdd2e1dda2a460acf0f64
+    user: "0:0"
+    restart: "no"
+    command:
+      - sh
+      - -c
+      - >-
+        chown -h 1000:1000 /data/config && chmod 700 /data/config &&
+        if [ -f /data/config/athena.env ] && [ ! -L /data/config/athena.env ]; then
+        chown -h 1000:1000 /data/config/athena.env && chmod 600 /data/config/athena.env; fi
+    volumes:
+      - ${APP_DATA_DIR}/data/config:/data/config
 
   # The backup script ships in the athena image (same version as the app); this one-shot
   # service copies it next to the backups, where the backup service runs it with pg_dump.
   backup-script:
-    image: ghcr.io/rayzerlukas/athena:0.2.0@sha256:006f5ff82e241292f2f6f2c249e789dafbd01c9396f7adf46963218a1deae224
+    image: ghcr.io/rayzerlukas/athena:0.3.0@sha256:4d5481fd807c62e97dc23f6a693a07fbcd1b43c38eecdd2e1dda2a460acf0f64
     user: "1000:1000"
     restart: "no"
     command: ["cp", "/opt/athena/backup/backup.sh", "/backups/backup.sh"]
