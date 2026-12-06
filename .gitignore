@@ -1,4 +1,4 @@
-# Never commit secrets or app data; only the .gitkeep files of the data folders.
+# Secrets and app data stay on the device; only the .gitkeep files of the data folders are tracked.
 .env
 .env.*
 *.env
