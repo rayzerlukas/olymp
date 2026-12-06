@@ -2,17 +2,18 @@ manifestVersion: 1
 id: olymp-athena
 category: productivity
 name: athena
-version: "0.2.0"
+version: "0.3.0"
 tagline: Study tracker that makes your course material searchable for Claude
 description: >-
   athena downloads course material from the university's ILIAS, makes it searchable page
   by page and exposes it to Claude as a custom connector (MCP), so you can ask questions
-  about your lectures and exercise sheets in any Claude app. A status page shows open
-  sheets and deadlines, the last crawl and backups.
+  about your lectures and exercise sheets in any Claude app. Its web app shows open
+  sheets and deadlines, the last crawl and backups, and manages modules, the ILIAS login
+  and the connector token.
 
 
-  See the store's README for the first-start steps (secrets file, connector token,
-  adding modules).
+  First start in the app itself: ILIAS login, modules and connector token (see the
+  store's README).
 developer: rayzerlukas
 website: https://github.com/rayzerlukas/olymp
 repo: https://github.com/rayzerlukas/olymp
