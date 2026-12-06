@@ -40,8 +40,8 @@ to its page.
    Claude.
 4. **Tailscale Funnel.** Make `/mcp`, and only `/mcp`, reachable from the internet; see
    [Connect Claude](#connect-claude).
-5. **Claude.** In Claude, open Settings → Connectors → Add custom connector: name
-   `athena`, URL `https://<host>/mcp` (`<host>` is your Umbrel's full Tailscale name),
+5. **Claude.** Custom connectors require a paid Claude plan (Pro or higher). In Claude,
+   open Settings → Connectors → Add custom connector: name `athena`, URL `https://<host>/mcp` (`<host>` is your Umbrel's full Tailscale name),
    request header `Authorization: Bearer <token>` with the token from step 3. Then ask,
    for example, "Which assignments are still open?".
 
@@ -105,14 +105,22 @@ athena keeps everything under `~/umbrel/app-data/olymp-athena/data/`:
 Changes made in the web app take effect without a restart. At every start, a one-shot
 `config-init` service makes `config/` owned by uid 1000, the user the app's containers run
 as. All settings are described in athena's
-[configuration docs](https://github.com/rayzerlukas/athena/blob/main/docs/athena/configuration.md).
+[configuration docs](https://github.com/rayzerlukas/athena/blob/main/docs/athena/configuration.md);
+backups and restoring them in its
+[operations docs](https://github.com/rayzerlukas/athena/blob/main/docs/athena/operations.md#backups-and-restore).
 
 ## Command line
 
 Modules can also be managed over SSH:
 
 ```bash
-sudo docker exec -it olymp-athena_worker_1 athena modules list|add|remove
+sudo docker exec -it olymp-athena_worker_1 athena modules list
+sudo docker exec -it olymp-athena_worker_1 athena modules add os 123456 --name Betriebssysteme
+sudo docker exec -it olymp-athena_worker_1 athena modules add ti 234567 234568 --name "Technische Informatik"
+sudo docker exec -it olymp-athena_worker_1 athena modules remove os
 ```
+
+`add` takes the key and one or more ILIAS refs (`--name` defaults to the key); `remove`
+asks for confirmation first (`--yes` skips it).
 
 See athena's [operations docs](https://github.com/rayzerlukas/athena/blob/main/docs/athena/operations.md#modules).

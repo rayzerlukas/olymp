@@ -9,7 +9,7 @@ Each app's code and image are built in the app's own repository.
 - An app's folder is named after its app id, and app ids start with `olymp-`.
 - Every image is pinned as `tag@sha256:<digest>`; compose files contain no `build:`.
 - Secrets and personal data are never part of the store: no tokens, passwords, email
-  addresses, host or tailnet names. Each app keeps its secrets in its own data directory
+  addresses, host or tailnet names, chat ids. Each app keeps its secrets in its own data directory
   on the device, and `.gitignore` excludes app data except the `.gitkeep` files that
   create the data folders.
 
@@ -18,7 +18,8 @@ Each app's code and image are built in the app's own repository.
 Updates are made by the app's Release workflow: it builds the image, then runs
 `scripts/update_store.py` from the app's repository, which sets `version` in the
 app's `umbrel-app.yml` and the image references (`tag@sha256:<digest>`) in its
-`docker-compose.yml`, and opens a pull request here. The `olymp-apollo/` folder is
+`docker-compose.yml`, and opens a pull request here when the workflow's
+`OLYMP_STORE_TOKEN` secret is set; otherwise it prints the change to make by hand. The `olymp-apollo/` folder is
 generated entirely by apollo's Release workflow, so changes to it are made in apollo's
 repository.
 
