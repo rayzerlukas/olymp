@@ -96,7 +96,7 @@ Restore a backup (stop the worker and the site first, then start them again):
 
 ```bash
 sudo docker stop olymp-plutos_web_1 olymp-plutos_worker_1
-sudo docker exec -i olymp-plutos_postgres_1 pg_restore --clean --if-exists --no-owner \
+sudo docker exec -i olymp-plutos_plutos-postgres_1 pg_restore --clean --if-exists --no-owner \
   -U plutos -d plutos < ~/umbrel/app-data/olymp-plutos/data/app/backups/plutos-YYYY-MM-DD.dump
 sudo docker start olymp-plutos_worker_1 olymp-plutos_web_1
 ```

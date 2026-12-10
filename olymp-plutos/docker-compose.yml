@@ -14,9 +14,7 @@ x-plutos: &plutos
   user: "1000:1000"
   restart: on-failure
   environment: &plutos-env
-    # The container name, not the service name: all Umbrel apps share one Docker network,
-    # where another app's service may also be called postgres.
-    PLUTOS_DATABASE_URL: postgresql+asyncpg://plutos:plutos@olymp-plutos_postgres_1:5432/plutos
+    PLUTOS_DATABASE_URL: postgresql+asyncpg://plutos:plutos@plutos-postgres:5432/plutos
     PLUTOS_DATA_DIR: /data
     PLUTOS_LOG_JSON: "true"
     # the Electrs app's plain TCP port, exported by Electrs (a dependency of this app)
@@ -26,7 +24,7 @@ x-plutos: &plutos
     # next to it, then a rename), the worker writes backups/
     - ${APP_DATA_DIR}/data/app:/data
   depends_on: &plutos-depends
-    postgres:
+    plutos-postgres:
       condition: service_healthy
     data-init:
       condition: service_completed_successfully
@@ -38,7 +36,8 @@ services:
       APP_HOST: olymp-plutos_web_1
       APP_PORT: 8090
 
-  postgres:
+  # a name of its own: all Umbrel apps share one Docker network, where `postgres` could be another app's
+  plutos-postgres:
     # same major version as pg_dump in the plutos image
     image: postgres:17-alpine@sha256:cc4e2396139bef278ab10859a6c70354cdf388d845381a01ca0aadce12f104c0
     user: "1000:1000"
