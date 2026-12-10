@@ -1,0 +1,105 @@
+# plutos as an Umbrel app. The app code and its image are built in plutos's own
+# repository; this file only wires the released image together.
+#
+# Data (bind mounts under ${APP_DATA_DIR}/data):
+#   app/       mounted as /data: secrets.json (the keys typed into Settings; uid 1000,
+#              mode 600), listing_overrides.yaml (the owner's, optional) and backups/
+#              (the worker's daily pg_dump)
+#   postgres/  database
+#
+# Image references (tag@digest) are updated by plutos's Release workflow.
+
+x-plutos: &plutos
+  image: ghcr.io/rayzerlukas/plutos:main@sha256:4e23075d375022e4ac41ac193f855f1354b10388b53ea3a956ebfe9edba6e46c
+  user: "1000:1000"
+  restart: on-failure
+  environment: &plutos-env
+    PLUTOS_DATABASE_URL: postgresql+asyncpg://plutos:plutos@plutos-postgres:5432/plutos
+    PLUTOS_DATA_DIR: /data
+    PLUTOS_LOG_JSON: "true"
+    # the Electrs app's plain TCP port, exported by Electrs (a dependency of this app)
+    PLUTOS_ELECTRUM_SERVER: "${APP_ELECTRS_NODE_IP}:${APP_ELECTRS_NODE_PORT}"
+  volumes:
+    # writable: the Settings page saves secrets.json there (atomically: a temporary file
+    # next to it, then a rename), the worker writes backups/
+    - ${APP_DATA_DIR}/data/app:/data
+  depends_on: &plutos-depends
+    plutos-postgres:
+      condition: service_healthy
+    data-init:
+      condition: service_completed_successfully
+
+services:
+  app_proxy:
+    environment:
+      # plutos has no login of its own: the whole site stays behind the Umbrel login.
+      APP_HOST: olymp-plutos_web_1
+      APP_PORT: 8090
+
+  # a name of its own: all Umbrel apps share one Docker network, where `postgres` could be another app's
+  plutos-postgres:
+    # same major version as pg_dump in the plutos image
+    image: postgres:17-alpine@sha256:cc4e2396139bef278ab10859a6c70354cdf388d845381a01ca0aadce12f104c0
+    user: "1000:1000"
+    restart: on-failure
+    environment:
+      # Only reachable inside Umbrel's Docker network; not published.
+      POSTGRES_USER: plutos
+      POSTGRES_PASSWORD: plutos
+      POSTGRES_DB: plutos
+      PGDATA: /var/lib/postgresql/data
+    volumes:
+      - ${APP_DATA_DIR}/data/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U plutos -d plutos"]
+      interval: 5s
+      retries: 10
+
+  worker:  # migrations, scheduled and queued jobs, the daily backup into data/app/backups
+    <<: *plutos
+    command: ["python", "-m", "plutos", "run"]
+    healthcheck:  # alive file younger than 2 minutes; unhealthy if the worker hangs
+      test: ["CMD", "python", "-m", "plutos", "health", "worker"]
+      interval: 60s
+      timeout: 20s
+      start_period: 2m
+      start_interval: 3s
+
+  web:  # JSON API under /api and the site on every other path, /api/health
+    <<: *plutos
+    command: ["python", "-m", "plutos", "web"]
+    environment:
+      <<: *plutos-env
+      PLUTOS_WEB_HOST: 0.0.0.0
+      PLUTOS_WEB_PORT: "8090"
+    depends_on:
+      <<: *plutos-depends
+      worker:
+        condition: service_healthy  # the worker applies the migrations at start
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8090/api/health')"]
+      interval: 60s
+      timeout: 10s
+      start_period: 1m
+      start_interval: 3s
+
+  # data/app must be writable by uid 1000 (the user of worker and web) and secrets.json
+  # readable only by it: the app store's copy of the folder, or one created by hand over
+  # SSH, may belong to root. Runs as root once per start, changes only data/app itself,
+  # its backups/ and secrets.json: `chown -h` never follows a symlink, and a symlinked
+  # secrets.json is left alone (chmod would change its target).
+  data-init:
+    image: ghcr.io/rayzerlukas/plutos:main@sha256:4e23075d375022e4ac41ac193f855f1354b10388b53ea3a956ebfe9edba6e46c
+    user: "0:0"
+    restart: "no"
+    command:
+      - sh
+      - -c
+      - >-
+        chown -h 1000:1000 /data && chmod 700 /data &&
+        if [ -d /data/backups ] && [ ! -L /data/backups ]; then
+        chown -h 1000:1000 /data/backups; fi &&
+        if [ -f /data/secrets.json ] && [ ! -L /data/secrets.json ]; then
+        chown -h 1000:1000 /data/secrets.json && chmod 600 /data/secrets.json; fi
+    volumes:
+      - ${APP_DATA_DIR}/data/app:/data
