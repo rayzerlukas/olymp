@@ -1,0 +1,36 @@
+manifestVersion: 1
+id: olymp-plutos
+category: finance
+name: plutos
+version: "0.1.0"
+tagline: Private finance site for your net worth, the markets and the companies you hold
+description: >-
+  plutos shows what your positions at Interactive Brokers and the coins in your Bitcoin
+  wallet are worth, how they move and what the companies report: net worth with its
+  history and performance, a Market page with indices, currencies, commodities, sectors
+  and the figures of the statistics offices, key figures by quarter from SEC EDGAR, and
+  reads of results announcements and quarterly reports written by Claude. The wallet is
+  read with its public key from your own Electrs. plutos only reads: it never trades,
+  alerts or recommends.
+
+
+  First start in the app itself: the keys (EODHD, IBKR Flex query, SEC contact, wallet
+  public key, Claude API) are typed into its Settings page. Setup guide:
+  https://github.com/rayzerlukas/olymp/blob/main/olymp-plutos/README.md
+developer: rayzerlukas
+website: https://github.com/rayzerlukas/olymp
+repo: https://github.com/rayzerlukas/olymp
+support: https://github.com/rayzerlukas/olymp/issues
+port: 8472
+gallery: []
+dependencies:
+  - bitcoin
+  - electrs
+path: ""
+defaultUsername: ""
+defaultPassword: ""
+releaseNotes: ""
+submitter: rayzerlukas
+submission: https://github.com/rayzerlukas/olymp
+storage:
+  dataRoot: data

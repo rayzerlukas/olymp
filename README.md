@@ -9,6 +9,7 @@ umbrelOS App Store.
 | App | Description | Guide |
 |---|---|---|
 | **athena** (`olymp-athena`) | Study tracker for KIT: downloads your course material from ILIAS, tracks exercise sheets and deadlines, and gives Claude read-only access to it through an MCP connector. | [Install and first start](olymp-athena/README.md) · [Source and docs](https://github.com/rayzerlukas/athena) |
+| **plutos** (`olymp-plutos`) | Private finance site: net worth from Interactive Brokers and your Bitcoin wallet, a Market page, company figures and Claude-written reads of quarterly reports. It only reads. Needs the Bitcoin Node and Electrs apps. | [Install and first start](olymp-plutos/README.md) · [Source and docs](https://github.com/rayzerlukas/plutos) |
 
 ## Add the store
 
@@ -29,7 +30,8 @@ The guide linked in the table above walks through the first start.
 
 When a new version is released, umbrelOS offers the update in the App Store; click
 **Update**. Every image is pinned to an exact digest, so an update installs exactly the
-released build. athena backs up its database daily into its data directory.
+released build. athena and plutos back up their databases daily into their data
+directories.
 
 ## Contributing
 
