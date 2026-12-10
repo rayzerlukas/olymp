@@ -10,7 +10,7 @@
 # Image references (tag@digest) are updated by plutos's Release workflow.
 
 x-plutos: &plutos
-  image: ghcr.io/rayzerlukas/plutos:main@sha256:4e23075d375022e4ac41ac193f855f1354b10388b53ea3a956ebfe9edba6e46c
+  image: ghcr.io/rayzerlukas/plutos:0.1.0@sha256:4230e1c1ac7539e0972ef1bd8946764275c839751ae28e4a0783c025f5cc5dbb
   user: "1000:1000"
   restart: on-failure
   environment: &plutos-env
@@ -89,7 +89,7 @@ services:
   # its backups/ and secrets.json: `chown -h` never follows a symlink, and a symlinked
   # secrets.json is left alone (chmod would change its target).
   data-init:
-    image: ghcr.io/rayzerlukas/plutos:main@sha256:4e23075d375022e4ac41ac193f855f1354b10388b53ea3a956ebfe9edba6e46c
+    image: ghcr.io/rayzerlukas/plutos:0.1.0@sha256:4230e1c1ac7539e0972ef1bd8946764275c839751ae28e4a0783c025f5cc5dbb
     user: "0:0"
     restart: "no"
     command:
