@@ -14,7 +14,7 @@ x-athena: &athena
   restart: on-failure
   environment: &athena-env
     ATHENA_ENV_FILE: /data/config/athena.env  # secrets; written by the web app, see README
-    ATHENA_DATABASE_URL: postgresql+asyncpg://athena:athena@postgres:5432/athena
+    ATHENA_DATABASE_URL: postgresql+asyncpg://athena:athena@athena-postgres:5432/athena
     ATHENA_DATA_DIR: /data/files
     ATHENA_LOG_JSON: "true"
   volumes:
@@ -23,7 +23,7 @@ x-athena: &athena
     # there (atomically: a temporary file next to athena.env, then a rename)
     - ${APP_DATA_DIR}/data/config:/data/config
   depends_on:
-    postgres:
+    athena-postgres:
       condition: service_healthy
     config-init:
       condition: service_completed_successfully
@@ -37,7 +37,8 @@ services:
       APP_PORT: 8080
       PROXY_AUTH_WHITELIST: "/mcp*"
 
-  postgres:
+  # a name of its own: all Umbrel apps share one Docker network, where `postgres` could be another app's
+  athena-postgres:
     image: postgres:17-alpine@sha256:3540c0362c809df084ffac0ae69fe794515f9de92692f02178bcdce0ef0302ac
     user: "1000:1000"
     restart: on-failure
@@ -78,7 +79,7 @@ services:
       interval: 5s
       retries: 20
     depends_on:
-      postgres:
+      athena-postgres:
         condition: service_healthy
       config-init:
         condition: service_completed_successfully
@@ -120,7 +121,7 @@ services:
     restart: on-failure
     command: ["sh", "/backups/backup.sh", "loop"]
     environment:
-      PGHOST: postgres
+      PGHOST: athena-postgres
       PGUSER: athena
       PGPASSWORD: athena
       PGDATABASE: athena
