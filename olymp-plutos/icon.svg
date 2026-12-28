@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>plutos</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#24221e"/><stop offset="1" stop-color="#0e0d0b"/></linearGradient>
+    <linearGradient id="gold" gradientUnits="userSpaceOnUse" x1="140" y1="90" x2="372" y2="422"><stop offset="0" stop-color="#e6c677"/><stop offset="1" stop-color="#b98f36"/></linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <!-- the coin with the P of the site's favicon -->
+  <g fill="none" stroke="url(#gold)" stroke-width="35">
+    <circle cx="256" cy="256" r="157.5"/>
+    <path d="M256 168.5v175M203.5 212.25h78.75a35 35 0 0 1 0 70H203.5"/>
+  </g>
+</svg>
