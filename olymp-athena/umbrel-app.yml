@@ -2,6 +2,7 @@ manifestVersion: 1
 id: olymp-athena
 category: productivity
 name: athena
+icon: https://raw.githubusercontent.com/rayzerlukas/olymp/main/olymp-athena/icon.png
 version: "0.3.0"
 tagline: Study tracker that makes your course material searchable for Claude
 description: >-

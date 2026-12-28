@@ -2,6 +2,7 @@ manifestVersion: 1
 id: olymp-plutos
 category: finance
 name: plutos
+icon: https://raw.githubusercontent.com/rayzerlukas/olymp/main/olymp-plutos/icon.png
 version: "0.1.0"
 tagline: Private finance site for your net worth, the markets and the companies you hold
 description: >-
