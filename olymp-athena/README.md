@@ -98,8 +98,8 @@ athena keeps everything under `~/umbrel/app-data/olymp-athena/data/`:
 | Folder | Content |
 |---|---|
 | `postgres/` | Database |
-| `files/` | Downloads from ILIAS |
-| `backups/` | Daily `pg_dump` backups, rotated (7 daily, 5 weekly) |
+| `files/` | Downloads from ILIAS and, in `_uploads/`, the exams you uploaded |
+| `backups/` | Daily `pg_dump` backups, rotated (7 daily, 5 weekly), and a copy of the uploaded exams |
 | `config/` | `athena.env`: the ILIAS login, the connector token and settings, written by the web app (mode 600) |
 
 Changes made in the web app take effect without a restart. At every start, a one-shot

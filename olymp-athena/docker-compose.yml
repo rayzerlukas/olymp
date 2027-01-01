@@ -2,8 +2,9 @@
 # repository; this file only wires the released image together.
 #
 # Data (bind mounts under ${APP_DATA_DIR}/data):
-#   postgres/  database        files/  downloads from ILIAS
-#   backups/   pg_dump files    config/ athena.env (secrets and live settings,
+#   postgres/  database        files/  downloads from ILIAS, uploaded exams (_uploads/)
+#   backups/   pg_dump files and a copy of the uploaded exams
+#                               config/ athena.env (secrets and live settings,
 #                                       written by the web app; uid 1000, mode 600)
 #
 # Image references (tag@digest) are updated by athena's Release workflow.
@@ -126,8 +127,10 @@ services:
       PGPASSWORD: athena
       PGDATABASE: athena
       BACKUP_DIR: /backups
+      FILES_DIR: /files  # the uploaded exams in _uploads/ are copied to backups/uploads/
     volumes:
       - ${APP_DATA_DIR}/data/backups:/backups
+      - ${APP_DATA_DIR}/data/files:/files:ro
     depends_on:
       backup-script:
         condition: service_completed_successfully
