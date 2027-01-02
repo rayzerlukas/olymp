@@ -3,7 +3,7 @@ id: olymp-athena
 category: productivity
 name: athena
 icon: https://raw.githubusercontent.com/rayzerlukas/olymp/main/olymp-athena/icon.png
-version: "0.5.0"
+version: "0.6.0"
 tagline: Study tracker that makes your course material searchable for Claude
 description: >-
   athena downloads course material from the university's ILIAS, makes it searchable page
