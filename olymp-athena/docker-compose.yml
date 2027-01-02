@@ -10,7 +10,7 @@
 # Image references (tag@digest) are updated by athena's Release workflow.
 
 x-athena: &athena
-  image: ghcr.io/rayzerlukas/athena:0.5.0@sha256:7eedfb35c43ee2ae98dc8c6ef78dadc7be9d59d4dd7b29f2a0e9acfe91ba99a9
+  image: ghcr.io/rayzerlukas/athena:0.6.0@sha256:e14dcd3426d7d12e965214acbb7ff6a71a00c0483f18836a3a0aab1d5f33a142
   user: "1000:1000"
   restart: on-failure
   environment: &athena-env
@@ -93,7 +93,7 @@ services:
   # `chown -h` never follows a symlink, and a symlinked athena.env is left alone (chmod
   # would change its target).
   config-init:
-    image: ghcr.io/rayzerlukas/athena:0.5.0@sha256:7eedfb35c43ee2ae98dc8c6ef78dadc7be9d59d4dd7b29f2a0e9acfe91ba99a9
+    image: ghcr.io/rayzerlukas/athena:0.6.0@sha256:e14dcd3426d7d12e965214acbb7ff6a71a00c0483f18836a3a0aab1d5f33a142
     user: "0:0"
     restart: "no"
     command:
@@ -109,7 +109,7 @@ services:
   # The backup script ships in the athena image (same version as the app); this one-shot
   # service copies it next to the backups, where the backup service runs it with pg_dump.
   backup-script:
-    image: ghcr.io/rayzerlukas/athena:0.5.0@sha256:7eedfb35c43ee2ae98dc8c6ef78dadc7be9d59d4dd7b29f2a0e9acfe91ba99a9
+    image: ghcr.io/rayzerlukas/athena:0.6.0@sha256:e14dcd3426d7d12e965214acbb7ff6a71a00c0483f18836a3a0aab1d5f33a142
     user: "1000:1000"
     restart: "no"
     command: ["cp", "/opt/athena/backup/backup.sh", "/backups/backup.sh"]
